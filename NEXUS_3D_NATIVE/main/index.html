@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEXUS 3D // Neural Command</title>
+<style>
+:root{--c:#52f4ff;--p:#b16cff;--g:#62ffc0;--r:#ff648e;--bg:#030711}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eafaff;font:13px Inter,Segoe UI,Arial}
+body{background:radial-gradient(ellipse at 50% 45%,#102b46 0,#071222 42%,#02040a 100%)}
+#stage{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;inset:0;pointer-events:none;padding:18px 22px;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+.logo{font-size:20px;font-weight:900;letter-spacing:.24em;color:var(--c);text-shadow:0 0 20px #28eaff99}.logo small{display:block;font-size:9px;letter-spacing:.36em;color:#86a8c0;margin-top:3px}
+.state{border:1px solid #4deaff66;background:#061322c9;border-radius:20px;padding:7px 12px;color:#a6c8d8;font-size:10px;letter-spacing:.12em}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:14px}
+.hint{font-size:10px;color:#7193aa;letter-spacing:.14em;line-height:1.7}
+.panel{pointer-events:auto;position:fixed;background:linear-gradient(145deg,#0b2035df,#07101ee8);border:1px solid #42dfff66;border-radius:12px;box-shadow:0 0 28px #20c9ff1a,inset 0 0 25px #20c9ff0b;backdrop-filter:blur(14px);padding:12px 14px;min-width:190px;max-width:260px;transition:border-color .2s,transform .2s}
+.panel:hover{border-color:#b16cff;transform:translateY(-2px)}
+.panel h3{margin:0 0 9px;color:var(--c);font-size:10px;letter-spacing:.19em}
+.panel .big{font-size:21px;font-weight:800;letter-spacing:.02em}.muted{color:#7d9bb2;font-size:10px}.row{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:11px}.up{color:var(--g)}.down{color:var(--r)}
+#crypto{left:22px;top:105px}#intel{right:22px;top:105px}#rf{left:22px;bottom:92px}#system{right:22px;bottom:92px}
+#crypto .row span:last-child{text-align:right}
+#rfbars{display:flex;align-items:end;gap:1px;height:42px;margin-top:8px}.rfbar{flex:1;background:linear-gradient(0deg,#2769c9,#4ff6ff);border-radius:2px 2px 0 0;min-width:1px}
+#help{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:9px;letter-spacing:.17em;color:#66869d;pointer-events:none;white-space:nowrap}
+#menu{position:fixed;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}
+button{border:1px solid #42dfff55;color:#a9dce8;background:#071728db;padding:8px 11px;border-radius:6px;font-size:9px;letter-spacing:.12em;cursor:pointer}
+button.active,button:hover{color:#fff;border-color:var(--c);box-shadow:0 0 14px #35eaff44}
+@media(max-width:700px){.hud{padding:12px}.logo{font-size:16px}#crypto{left:10px;top:78px;min-width:145px;max-width:43vw;padding:9px}#intel{right:10px;top:78px;min-width:145px;max-width:43vw;padding:9px}#rf{left:10px;bottom:75px;min-width:145px;max-width:43vw;padding:9px}#system{right:10px;bottom:75px;min-width:145px;max-width:43vw;padding:9px}.panel .big{font-size:16px}.panel h3{font-size:9px}.row{font-size:9px}.top .state{font-size:8px;padding:6px 8px}#menu{top:auto;bottom:12px;gap:4px}button{padding:7px 8px;font-size:8px}#help{display:none}.hint{display:none}}
+</style></head><body>
+<div id="stage"></div>
+<div class="hud">
+ <div class="top"><div class="logo">NEXUS<span style="color:#fff"> 3D</span><small>NEURAL COMMAND // ESP32 CORE</small></div><div class="state" id="gateway">GATEWAY INITIALIZING</div></div>
+ <div class="bottom"><div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM<br>LIVE MARKET + RF TELEMETRY</div><div class="state" id="clock">--:--:-- UTC</div></div>
+</div>
+<nav id="menu"><button class="active" data-mode="all">CORE</button><button data-mode="crypto">CRYPTO</button><button data-mode="rf">RF RADAR</button><button data-mode="intel">INTEL</button></nav>
+<section class="panel" id="crypto"><h3>01 / CRYPTOPULSE</h3><div class="big" id="btc">$—</div><div class="muted" id="btcchg">BTC / USDT</div><div class="row"><span>ETH</span><b id="eth">$—</b></div><div class="row"><span>SOL</span><b id="sol">$—</b></div><div class="muted" id="feed">WAITING FOR MARKET FEED</div></section>
+<section class="panel" id="intel"><h3>02 / MARKET INTELLIGENCE</h3><div class="big" id="breadth">—</div><div class="muted">POSITIVE ASSETS / WATCHLIST</div><div class="row"><span>TOP MOVE</span><b id="topmove">—</b></div><div class="row"><span>VOLATILITY</span><b id="vol">—</b></div><div class="muted">DESCRIPTIVE DATA · NOT A SIGNAL</div></section>
+<section class="panel" id="rf"><h3>03 / RF RADAR · 2.4 GHZ</h3><div class="big" id="rfcount">— / 126</div><div class="muted" id="rfstate">WAITING FOR ESP32 RADIO</div><div id="rfbars"></div><div class="muted" id="rfnote">RPD ENERGY FLAGS ONLY</div></section>
+<section class="panel" id="system"><h3>04 / NEXUS CORE</h3><div class="big" id="corestate">ONLINE?</div><div class="row"><span>UPTIME</span><b id="uptime">—</b></div><div class="row"><span>RADIO</span><b id="radio">—</b></div><div class="row"><span>MODE</span><b id="wifimode">—</b></div><div class="muted">ESP32 DEVKIT V1 / NRF24L01+</div></section>
+<div id="help">NEXUS 3D · HOLOGRAPHIC COMMAND ENVIRONMENT</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let market=[],rf=[];
+function money(v){return '$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:v<1?5:2})}
+function pct(v){return (v>=0?'+':'')+Number(v).toFixed(2)+'%'}
+function clock(){ $('clock').textContent=new Date().toISOString().slice(11,19)+' UTC'}setInterval(clock,1000);clock();
+async function marketLoad(){try{let r=await fetch('https://api.binance.com/api/v3/ticker/24hr');if(!r.ok)throw Error(r.status);let a=await r.json();let syms=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT'];market=syms.map(s=>a.find(x=>x.symbol===s)).filter(Boolean);let get=s=>market.find(x=>x.symbol===s);let b=get('BTCUSDT'),e=get('ETHUSDT'),so=get('SOLUSDT');$('btc').textContent=b?money(b.lastPrice):'—';$('btcchg').textContent=b?'BTC / USDT  '+pct(b.priceChangePercent):'BTC / USDT';$('eth').textContent=e?money(e.lastPrice):'—';$('sol').textContent=so?money(so.lastPrice):'—';let pos=market.filter(x=>+x.priceChangePercent>0).length;$('breadth').textContent=pos+' / '+market.length;let top=[...market].sort((x,y)=>Math.abs(+y.priceChangePercent)-Math.abs(+x.priceChangePercent))[0];$('topmove').textContent=top?top.symbol.replace('USDT','')+' '+pct(top.priceChangePercent):'—';let avg=market.reduce((s,x)=>s+Math.abs(+x.priceChangePercent),0)/(market.length||1);$('vol').textContent=avg.toFixed(2)+'% AVG MOVE';$('feed').textContent='LIVE · BINANCE PUBLIC API';}catch(e){$('feed').textContent='MARKET FEED UNAVAILABLE';}}
+async function gatewayLoad(){try{let r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw 0;let d=await r.json();$('gateway').textContent=d.wifi_mode.toUpperCase()+' · '+d.ip;$('corestate').textContent='ONLINE';$('uptime').textContent=d.uptime_s+' SEC';$('radio').textContent=d.radio_ready?'READY':'NOT DETECTED';$('wifimode').textContent=d.wifi_mode.toUpperCase();}catch(e){$('gateway').textContent='GATEWAY OFFLINE';$('corestate').textContent='PREVIEW';}}
+async function rfLoad(){try{let r=await fetch('/api/rf-scan',{cache:'no-store'});if(!r.ok)throw 0;let d=await r.json();rf=d.channels||[];let n=rf.filter(x=>x.energy).length;$('rfcount').textContent=n+' / 126';$('rfstate').textContent='SCAN COMPLETE';$('rfnote').textContent='RPD ENERGY FLAGS · NOT DEVICE COUNT';$('rfbars').innerHTML=rf.map(x=>'<i class="rfbar" style="height:'+(x.energy?100:10)+'%" title="CH '+x.channel+' / '+x.mhz+' MHz"></i>').join('');}catch(e){$('rfstate').textContent='GATEWAY OFFLINE';$('rfnote').textContent='OPEN FROM ESP32 IP TO SCAN';}}
+let scene,camera,renderer,root,orbit={x:0,y:0},drag=false,last={x:0,y:0},zoom=15,mode='all',objects=[];
+function init3d(){const host=$('stage');if(!window.THREE){host.innerHTML='<div style="padding:40px;color:#fff">Three.js CDN unavailable</div>';return}
+scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x030711,.025);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(0,8,zoom);
+renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;host.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0x7abfff,1.25));let l=new THREE.PointLight(0x37eaff,70,30);l.position.set(0,5,4);scene.add(l);let p=new THREE.PointLight(0xa34cff,55,30);p.position.set(-5,1,-3);scene.add(p);
+root=new THREE.Group();scene.add(root);
+const ring=(r,col,op)=>{let m=new THREE.Mesh(new THREE.TorusGeometry(r,.018,8,128),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op}));m.rotation.x=Math.PI/2;root.add(m);return m};[2.2,3.8,5.4].forEach((r,i)=>ring(r,i===1?0xb16cff:0x42edff,.55-i*.1));
+let grid=new THREE.GridHelper(16,40,0x236b91,0x12304a);grid.position.y=-1.2;root.add(grid);
+let core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,2),new THREE.MeshPhysicalMaterial({color:0x1b8fae,emissive:0x073f66,emissiveIntensity:1.7,metalness:.65,roughness:.16,wireframe:false,transparent:true,opacity:.85}));core.position.y=.2;root.add(core);
+let wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.17,1),new THREE.MeshBasicMaterial({color:0x6df7ff,wireframe:true,transparent:true,opacity:.65}));wire.position.copy(core.position);root.add(wire);
+let sweep=new THREE.Mesh(new THREE.CircleGeometry(5.4,80,0,Math.PI/2.5),new THREE.MeshBasicMaterial({color:0x39eaff,transparent:true,opacity:.16,side:THREE.DoubleSide}));sweep.rotation.x=-Math.PI/2;sweep.position.y=-.95;root.add(sweep);
+for(let i=0;i<42;i++){let a=i/42*Math.PI*2,r=2.1+Math.random()*3.4,h=.2+Math.random()*2.2;let mesh=new THREE.Mesh(new THREE.BoxGeometry(.09,h,.09),new THREE.MeshStandardMaterial({color:i%4===0?0xb16cff:0x41eaff,emissive:i%4===0?0x4c1b83:0x07536a,emissiveIntensity:1.2,metalness:.35,roughness:.25}));mesh.position.set(Math.cos(a)*r,-1+h/2,Math.sin(a)*r);root.add(mesh);objects.push({mesh,a,r,h});}
+for(let i=0;i<180;i++){let g=new THREE.BufferGeometry();let v=new Float32Array([0,0,0]);g.setAttribute('position',new THREE.BufferAttribute(v,3));let m=new THREE.PointsMaterial({color:i%3?0x48eaff:0xb16cff,size:.025,transparent:true,opacity:.7});let pt=new THREE.Points(g,m);pt.position.set((Math.random()-.5)*22,(Math.random()-.5)*10,(Math.random()-.5)*22);scene.add(pt);}
+let resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};addEventListener('resize',resize);
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;orbit.y+=(e.clientX-last.x)*.006;orbit.x+=(e.clientY-last.y)*.004;orbit.x=Math.max(-.8,Math.min(.8,orbit.x));last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);
+renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(8,Math.min(24,zoom+e.deltaY*.012))},{passive:true});
+function animate(t){requestAnimationFrame(animate);root.rotation.y+=.0015;root.rotation.x+=(orbit.x-root.rotation.x)*.025;root.rotation.y+=(orbit.y-root.rotation.y)*.025;sweep.rotation.z-=.012;core.rotation.y+=.009;wire.rotation.y-=.006;camera.position.z+=(zoom-camera.position.z)*.04;camera.lookAt(0,0,0);objects.forEach((o,i)=>{let v=market[i%Math.max(1,market.length)];let f=v?Math.min(1.7,Math.abs(+v.priceChangePercent)/5):.2;o.mesh.scale.y=.7+f;o.mesh.material.color.set(v?(+v.priceChangePercent>=0?0x55ffc1:0xff5d91):0x41eaff)});renderer.render(scene,camera)}animate();}
+document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode;let ids=['crypto','intel','rf','system'];ids.forEach(id=>$(id).style.opacity=(mode==='all'||(mode==='crypto'&&id==='crypto')||(mode==='rf'&&id==='rf')||(mode==='intel'&&id==='intel')||(mode==='all'&&id==='system'))?'1':'.18');});
+init3d();marketLoad();gatewayLoad();rfLoad();setInterval(marketLoad,30000);setInterval(gatewayLoad,7000);setInterval(rfLoad,15000);
+</script></body></html>
